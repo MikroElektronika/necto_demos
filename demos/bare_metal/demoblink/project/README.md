@@ -1,4 +1,4 @@
-# Bare Metal Motor Demo
+# Bare Metal LED Blinking Demo
 
 This is a simple example of pin bare-metal pin configuration and toggling. This example configures pins as outputs
 and toggles their state every second.
@@ -6,14 +6,14 @@ and toggles their state every second.
 ---
 
 - **Authors**     : [MIKROE](https://github.com/MikroElektronika)
-- **Version**     : 3.0.1
+- **Version**     : 3.0.3
 - **Date**        : ${COPYRIGHT_YEAR}.
 
 ---
 
 ## Hardware support
 
-### Place [Tester Click](https://www.mikroe.com/tester-click?srsltid=AfmBOoq6biSjTrCJXIGcEsO4PI23WyMEKc--3krjfm_Jsz-s_Zp7Mt6g) on the MikroBUS if it is present
+### Renesas boards: place [Tester Click](https://www.mikroe.com/tester-click?srsltid=AfmBOoq6biSjTrCJXIGcEsO4PI23WyMEKc--3krjfm_Jsz-s_Zp7Mt6g) on the MikroBUS if it is present
 
 ## Software Support
 
@@ -55,6 +55,47 @@ This demo provides full code for the following boards:
    - [Motor Control Evaluation System for RA Family - RA6T1 Group](https://www.renesas.com/en/design-resources/boards-kits/motor-rssk-ra6t1)
    - [Renesas Flexible Motor Control CPU Board for RA6T2 MCU Group](https://www.renesas.com/en/design-resources/boards-kits/mcb-ra6t2)
    - [Renesas Flexible Motor Control CPU Board for RA8T1 MCU Group](https://www.renesas.com/en/design-resources/boards-kits/mcb-ra8t1)
+   - [FM0 PLUS S6E1A1 Evaluation Board](https://www.infineon.com/evaluation-board/FM0-V48-S6E1A1)
+   - [FM0 PLUS S6E1C-Series Starter Kit](https://www.infineon.com/evaluation-board/FM0-64L-S6E1C3)
+   - [FM4 MB9B560R Series Starter Kit](https://www.infineon.com/evaluation-board/FM4-U120-9B560)
+   - [FM4 S6E2G-Series Pioneer Kit](https://www.infineon.com/evaluation-board/FM4-176L-S6E2GM)
+   - [FM4 S6E2H-Series Starter Kit](https://www.infineon.com/evaluation-board/FM4-120L-S6E2HG)
+   - [FM4-216-ETHERNET Starter Kit](https://www.infineon.com/assets/row/public/documents/30/44/infineon-sk-fm4-216-ethernet-user-guide-usermanual-en.pdf)
+   - [PSOC 4 HVMS 128K Lite Kit](https://www.infineon.com/cms/en/product/evaluation-boards/kit_psoc4-hvms-128k_lite/)
+   - [PSOC 4 HVMS 128K Lite Kit 02](https://www.infineon.com/cms/en/product/evaluation-boards/kit_psoc4-hvms-128k_lite/)
+   - [PSOC 4 HVMS 64K Lite Kit](https://www.infineon.com/cms/en/product/evaluation-boards/kit_psoc4-hvms-64k_lite/)
+   - [PSOC 4 HVMS 64K Lite Kit 02](https://www.infineon.com/cms/en/product/evaluation-boards/kit_psoc4-hvms-64k_lite/)
+   - [PSoC 4000S CAPSENSE Prototyping Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-145-40xx/)
+   - [PSoC 4000T CAPSENSE Evaluation Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-040t/)
+   - [PSoC 4000T CAPSENSE Prototyping Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8cproto-040t/)
+   - [PSoC 4000T Multi-Sense Prototyping Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8cproto-040t-ms/)
+   - [PSoC 4100S CAPSENSE Pioneer Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-041-41xx/)
+   - [PSoC 4100S Max Pioneer Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-041s-max/)
+   - [PSoC 4100S Plus Prototyping Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-149/)
+   - [PSoC 4100T Plus CAPSENSE Prototyping Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8cproto-041tp/)
+   - [PSoC 4500S Pioneer Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-045s/)
+   - [PSoC 4700S Inductive Sensing Evaluation Kit](https://www.infineon.com/cms/en/product/evaluation-boards/cy8ckit-148/)
+   - [XMC 2Go Kit with XMC1100](https://www.infineon.com/cms/en/product/evaluation-boards/kit_xmc_2go_xmc1100_v1/)
+   - [XMC1100 Boot Kit](https://www.infineon.com/evaluation-board/KIT-XMC11-BOOT-001)
+   - [XMC1200 Boot Kit](https://www.infineon.com/evaluation-board/KIT-XMC12-BOOT-001)
+   - [XMC1300 Boot Kit](https://www.infineon.com/evaluation-board/KIT-XMC13-BOOT-001)
+   - [XMC1300 Drive Card](https://www.infineon.com/evaluation-board/KIT-XMC1300-DC-V1)
+   - [XMC1400 2Go Kit](https://www.infineon.com/evaluation-board/KIT-XMC14-2GO)
+   - [XMC1400 Boot Kit](https://www.infineon.com/evaluation-board/KIT-XMC14-BOOT-001)
+   - [XMC1400 Drive Card](https://www.infineon.com/evaluation-board/KIT-XMC1400-DC-V1)
+   - [XMC1400 Kit for Arduino](https://www.infineon.com/evaluation-board/KIT-XMC1400-ARDUINO)
+   - [XMC4200 Platform2Go Kit](https://www.infineon.com/evaluation-board/KIT-XMC-PLT2GO-XMC4200)
+   - [XMC4300 Relax EtherCAT Kit](https://www.infineon.com/evaluation-board/KIT-XMC43-RLX-ECAT-V2-1)
+   - [XMC4400 Platform2Go Kit](https://www.infineon.com/evaluation-board/KIT-XMC-PLT2GO-XMC4400)
+   - [XMC4500 Relax Kit](https://www.infineon.com/evaluation-board/KIT-XMC45-RELAX-V1)
+   - [XMC4500 Relax Lite Kit](https://www.infineon.com/evaluation-board/KIT-XMC45-RELAX-LITE-V1)
+   - [XMC4700 Relax Kit](https://www.infineon.com/evaluation-board/KIT-XMC47-RELAX-V1)
+   - [XMC4700 Relax Kit for 5V Shields](https://www.infineon.com/evaluation-board/KIT-XMC47-RELAX-5V-AD-V1)
+   - [XMC4700 Relax Lite Kit](https://www.infineon.com/evaluation-board/KIT-XMC47-RELAX-LITE-V1)
+   - [XMC4800 IoT Amazon FreeRTOS Connectivity Kit](https://www.infineon.com/evaluation-board/KIT-XMC48-IOT-AWS-WIFI)
+   - [XMC4800 Relax EtherCAT Kit](https://www.infineon.com/evaluation-board/KIT-XMC48-RLX-ECAT-V2-1)
+
+> **_NOTE:_** On Infineon boards only one on-board LED is toggled (1 s on, 1 s off); MikroBUS pins are not used.
 
 For other boards and MCUs you will have to follow `TODO` comments and adjust the code manually.
 
@@ -65,6 +106,6 @@ To run this example, follow these steps:
 3. It will take you to setups, so make one for your hardware.
 4. Choose adequate bare-metal setup and the project will open.
 5. Program the example by clicking on **Flash**.
-6. You should be able to see the motor working.
+6. You should be able to see the LEDs blinking.
 
 ---
