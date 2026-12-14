@@ -37,6 +37,10 @@ Current demos:
       + [CYCLONE TCP ECHO SERVER](./demos/sdk/democyclonetcp/project/echoserver/README.md)
       + [CYCLONE TCP FTP CLIENT](./demos/sdk/democyclonetcp/project/ftpclient/README.md)
       + [CYCLONE TCP HTTP CLIENT](./demos/sdk/democyclonetcp/project/httpclient/README.md)
+    + [ETHERNET (lwIP)](./demos/sdk/demolwip/project/README.md)
+      + [LWIP ECHO SERVER](./demos/sdk/demolwip/project/echoserver/README.md)
+      + [LWIP FTP CLIENT](./demos/sdk/demolwip/project/ftpclient/README.md)
+      + [LWIP HTTP CLIENT](./demos/sdk/demolwip/project/httpclient/README.md)
     + [DMA](./demos/sdk/demodmam2m/project/README.md)
       + [M2M](./demos/sdk/demodmam2m/project/README.md)
     + [RTC](./demos/sdk/demortc/project/README.md)
@@ -45,6 +49,10 @@ Current demos:
       + [CDC](./demos/sdk/demousb/project/cdc/README.md)
       + [HID](./demos/sdk/demousb/project/hid/README.md)
       + [MIDI](./demos/sdk/demousb/project/midi/README.md)
+  + *DUAL CORE*
+    + [DUAL CORE GPIO](./demos/sdk/demodualcoregpio/project/README.md)
+    + [DUAL CORE SPI (IPS DISPLAY 2 CLICK)](./demos/sdk/demodualcorespi/project/README.md)
+    + [DUAL CORE PWM (BUZZER CLICK)](./demos/sdk/demodualcorepwm/project/README.md)
   + *DISPLAY*
     + [LCD](./demos/sdk/demolcd/project/README.md)
     + [DESIGNER](./demos/sdk/demodesigner/project/README.md)

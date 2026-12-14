@@ -1,48 +1,72 @@
+/**
+ * @file lv_port_indev.c
+ * @brief LVGL touch panel port for the TFT boards of mikroSDK (lvgl_common.h).
+ * @details Builds with LVGL 8 and LVGL 9: the version is taken from lvgl.h.
+ */
 #include "lv_port_indev.h"
 #include "lvgl_common.h"
 
 static void touchpad_init(void);
-static void touchpad_read(lv_indev_drv_t * indev_drv, lv_indev_data_t * data);
 static bool touchpad_is_pressed(void);
-static void touchpad_get_xy(lv_coord_t * x, lv_coord_t * y);
+
+#if LVGL_VERSION_MAJOR >= 9
+static void touchpad_read(lv_indev_t * indev, lv_indev_data_t * data);
+#else
+static void touchpad_read(lv_indev_drv_t * indev_drv, lv_indev_data_t * data);
+#endif
 
 lv_indev_t * indev_touchpad;
 
-void process_tp(){
+void process_tp(void)
+{
     tp_process(&tp);
 }
 
 void lv_port_indev_init(void)
 {
-    static lv_indev_drv_t indev_drv;
     touchpad_init();
 
     /* Register a touchpad input device. */
+#if LVGL_VERSION_MAJOR >= 9
+    indev_touchpad = lv_indev_create();
+    lv_indev_set_type(indev_touchpad, LV_INDEV_TYPE_POINTER);
+    lv_indev_set_read_cb(indev_touchpad, touchpad_read);
+#else
+    static lv_indev_drv_t indev_drv;
     lv_indev_drv_init(&indev_drv);
     indev_drv.type = LV_INDEV_TYPE_POINTER;
     indev_drv.read_cb = touchpad_read;
     indev_touchpad = lv_indev_drv_register(&indev_drv);
+#endif
 }
 
-/* Initialize your touchpad. */
+/* Initialize the touchpad. */
 static void touchpad_init(void)
 {
     touch_controller_tp_init(&tp, &tp_interface);
 }
 
-/* Will be called by the library to read the touchpad. */
+/* Called by LVGL to read the touchpad. */
+#if LVGL_VERSION_MAJOR >= 9
+static void touchpad_read(lv_indev_t * indev, lv_indev_data_t * data)
+{
+    LV_UNUSED(indev);
+#else
 static void touchpad_read(lv_indev_drv_t * indev_drv, lv_indev_data_t * data)
 {
-    static lv_coord_t last_x = 0;
-    static lv_coord_t last_y = 0;
+    LV_UNUSED(indev_drv);
+#endif
+    /* get_touch_coordinates() takes int16_t, lv_coord_t is int32_t in LVGL 9. */
+    static int16_t last_x = 0;
+    static int16_t last_y = 0;
 
     /* Save the pressed coordinates and the state. */
     if(touchpad_is_pressed()) {
-        touchpad_get_xy(&last_x, &last_y);
-        data->state = LV_INDEV_STATE_PR;
+        get_touch_coordinates(&last_x, &last_y);
+        data->state = LV_INDEV_STATE_PRESSED;
     }
     else {
-        data->state = LV_INDEV_STATE_REL;
+        data->state = LV_INDEV_STATE_RELEASED;
     }
 
     /* Set the last pressed coordinates. */
@@ -50,14 +74,8 @@ static void touchpad_read(lv_indev_drv_t * indev_drv, lv_indev_data_t * data)
     data->point.y = last_y;
 }
 
-/* Return true is the touchpad is pressed. */
+/* Return true if the touchpad is pressed. */
 static bool touchpad_is_pressed(void)
 {
     check_touchpad();
-}
-
-/* Get the x and y coordinates if the touchpad is pressed. */
-static void touchpad_get_xy(lv_coord_t * x, lv_coord_t * y)
-{
-    get_touch_coordinates(x,y);
 }

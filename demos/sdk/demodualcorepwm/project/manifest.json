@@ -1,0 +1,16 @@
+{
+    "contents": {
+        "clicks": [],
+        "examples": [
+            {
+                "path": "Dual Core PWM Demo"
+            }
+        ]
+    },
+    "display_name": "Dual Core PWM Demo",
+    "name": "mikroe.demo.sdk.dualcore.pwm",
+    "type": "project",
+    "version": "3.0.0",
+    "demo": true,
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodualcorepwm/project"
+}

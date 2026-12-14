@@ -1,4 +1,12 @@
 #include "second_screen.h"
+#include <string.h>
+
+/* LVGL 8 and LVGL 9 compatibility: lv_textarea_del_char() was renamed in LVGL 9. */
+#if LVGL_VERSION_MAJOR >= 9
+    #define demo_textarea_del_char(obj) lv_textarea_delete_char(obj)
+#else
+    #define demo_textarea_del_char(obj) lv_textarea_del_char(obj)
+#endif
 
 lvgl_second_screen_ui_t lvgl_second_screen_ui;
 
@@ -32,7 +40,7 @@ void keyboard_clicked(lv_event_t * event)
 
     if (!check_flag) {
         if (!strcmp(txt, LV_SYMBOL_BACKSPACE))
-            lv_textarea_del_char(lvgl_second_screen_ui.textarea_0);
+            demo_textarea_del_char(lvgl_second_screen_ui.textarea_0);
         else if (!strcmp(txt, LV_SYMBOL_NEW_LINE))
             lv_textarea_add_char(lvgl_second_screen_ui.textarea_0, '\n');
         else if (!strcmp(txt, LV_SYMBOL_LEFT))
