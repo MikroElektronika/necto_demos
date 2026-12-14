@@ -1,5 +1,5 @@
 import os, sys, re, argparse, json, \
-       shutil, hashlib, uuid
+       shutil, hashlib
 
 from datetime import datetime, timezone
 
@@ -14,13 +14,10 @@ import classes.class_es as es_cls
 METADATA_ASSET = 'metadata.json'
 
 ## Default values for documents which are not indexed yet.
-## Taken over from documents previously created by DBP.
+## Follows the format of GitHub indexes (same as mikroSDK packages) -
+## author is plain text there, not DBP's {fullName, id} object.
 DEFAULT_DOC_FIELDS = {
-    'author': {
-        'fullName': 'MIKROE',
-        'id': 'd94fa629-63d1-4804-9ee3-df710fa464a5'
-    },
-    'readme': None,
+    'author': 'MIKROE',
     'clicks': [],
     'categories': [],
     'class': 'INTERNAL',
@@ -118,19 +115,69 @@ def fetch_indexed_doc(es, index_name, name):
             return hit['_id'], hit['_source']
     return None, None
 
+def fetch_index_mapping(es, index_name):
+    """ Returns mappings of the index (alias is resolved to its concrete index). """
+    response = es.indices.get_mapping(index=index_name)
+    return next(iter(response.values()))['mappings']
+
+def mapping_errors(doc, mapping):
+    """ Lists fields of the document which the index mapping would reject. """
+    properties = mapping.get('properties', {})
+    strict = str(mapping.get('dynamic', '')).lower() == 'strict'
+    errors = []
+
+    for key, value in doc.items():
+        if key not in properties:
+            if strict:
+                errors.append(f"field '{key}' is not in the strict index mapping")
+            continue
+        if value is None:
+            continue
+        field_type = properties[key].get('type', 'object')
+        if field_type in ('nested', 'object'):
+            values = value if isinstance(value, list) else [value]
+            if not all(isinstance(each, dict) for each in values):
+                errors.append(f"field '{key}' must be {field_type} (object or list of objects), got {json.dumps(value)}")
+        elif isinstance(value, dict):
+            errors.append(f"field '{key}' is mapped as {field_type}, but an object was given: {json.dumps(value)}")
+
+    return errors
+
+def check_docs_against_indexes(es, index_names, demos):
+    """ Raises if any demo document would be rejected by any of the selected indexes. """
+    errors = []
+    for index_name in index_names:
+        mapping = fetch_index_mapping(es, index_name)
+        for demo in demos:
+            with open(os.path.join(demo, 'project', 'manifest.json'), 'r', encoding='utf-8') as f:
+                manifest = json.load(f)
+            ## Fresh document holds every field this script writes
+            doc = build_doc(manifest, None, 'https://link', '1970-01-01T00:00:00+00:00', True)
+            errors.extend(f"[{index_name}] {manifest['name']}: {error}" for error in mapping_errors(doc, mapping))
+
+    if errors:
+        raise SystemExit(f"{utils.Colors.FAIL}Documents do not match index mapping:\n  " + '\n  '.join(errors) + utils.Colors.ENDC)
+    if index_names:
+        print(f"{utils.Colors.OKGREEN}All documents match the index mapping.{utils.Colors.ENDC}")
+
+def doc_id_from_name(name):
+    """ Document ID for new documents - e.g. mikroe.demo.sdk.plot -> mikroe-demo-sdk-plot. """
+    return name.replace('.', '-')
+
 def build_doc(manifest, indexed_doc, link, published, package_changed):
     if indexed_doc:
         doc = dict(indexed_doc)
     else:
         doc = json.loads(json.dumps(DEFAULT_DOC_FIELDS))
-        doc['id'] = str(uuid.uuid4())
 
     for field in MANIFEST_DOC_FIELDS:
         if field in manifest:
             doc[field] = manifest[field]
 
     doc['clicks'] = manifest.get('contents', {}).get('clicks', doc.get('clicks', []))
-    doc['link'] = link
+    doc['download_link'] = link
+    ## Older documents (e.g. migrated from DBP) used 'link' - download_link replaces it
+    doc.pop('link', None)
     doc['published'] = published
     doc['package_changed'] = package_changed
     doc['_type'] = '_doc'
@@ -156,104 +203,110 @@ def main(args, gh_instance, demos, es):
     indexed = {labels[name]: [] for name in index_names}
     warnings = []
 
-    for demo in demos:
-        print(f"\n\n{colors.UNDERLINE}Running for {demo}{colors.ENDC}")
+    ## Check all documents against index mappings before anything is uploaded,
+    ## so a field mismatch fails the run (or shows up in dry run) without side effects
+    check_docs_against_indexes(es, index_names, demos)
 
-        with open(os.path.join(demo, 'project', 'manifest.json'), 'r', encoding='utf-8') as f:
-            manifest = json.load(f)
+    try:
+        for demo in demos:
+            print(f"\n\n{colors.UNDERLINE}Running for {demo}{colors.ENDC}")
 
-        asset_name = f"{manifest['name']}.zip"
+            with open(os.path.join(demo, 'project', 'manifest.json'), 'r', encoding='utf-8') as f:
+                manifest = json.load(f)
 
-        ## Hash original sources, so copyright year replacement does not trigger changes
-        source_dir = os.path.join(os.getcwd(), 'demos', os.path.relpath(demo, os.path.join(os.getcwd(), 'demos_modified')))
-        demo_hash = hash_directory_contents(source_dir)
+            asset_name = f"{manifest['name']}.zip"
 
-        previous = existing_metadata.get(asset_name)
-        existing_asset = gh_instance.fetch_asset(asset_name)
-        content_changed = bool(previous) and previous.get('hash') != demo_hash
-        asset_changed = (not previous) or content_changed or (not existing_asset)
+            ## Hash original sources, so copyright year replacement does not trigger changes
+            source_dir = os.path.join(os.getcwd(), 'demos', os.path.relpath(demo, os.path.join(os.getcwd(), 'demos_modified')))
+            demo_hash = hash_directory_contents(source_dir)
 
-        if asset_changed:
-            print(f"{colors.WARNING}Changes detected for {asset_name}.{colors.ENDC}")
-            package_path = package_demo(
-                demo,
-                os.path.join('output', utils.fetch_after_last_separator(demo, utils.get_system_separator()))
-            )
-            ## Asset name must stay stable, so the indexed download link stays valid
-            if os.path.basename(package_path) != asset_name:
-                renamed_path = os.path.join(os.path.dirname(package_path), asset_name)
-                shutil.move(package_path, renamed_path)
-                package_path = renamed_path
-            if args.dry_run:
-                print(f"{colors.OKCYAN}[Dry run] Would replace release asset {asset_name}.{colors.ENDC}")
+            previous = existing_metadata.get(asset_name)
+            existing_asset = gh_instance.fetch_asset(asset_name)
+            content_changed = bool(previous) and previous.get('hash') != demo_hash
+            asset_changed = (not previous) or content_changed or (not existing_asset)
+
+            if asset_changed:
+                print(f"{colors.WARNING}Changes detected for {asset_name}.{colors.ENDC}")
+                package_path = package_demo(
+                    demo,
+                    os.path.join('output', utils.fetch_after_last_separator(demo, utils.get_system_separator()))
+                )
+                ## Asset name must stay stable, so the indexed download link stays valid
+                if os.path.basename(package_path) != asset_name:
+                    renamed_path = os.path.join(os.path.dirname(package_path), asset_name)
+                    shutil.move(package_path, renamed_path)
+                    package_path = renamed_path
+                if args.dry_run:
+                    print(f"{colors.OKCYAN}[Dry run] Would replace release asset {asset_name}.{colors.ENDC}")
+                else:
+                    gh_instance.asset_upload(package_path, replace=True)
+                    any_asset_changed = True
+                uploaded.append(f"{manifest.get('display_name', manifest['name'])} `{manifest['version']}`")
+                new_metadata[asset_name] = {
+                    'name': manifest['name'],
+                    'version': manifest['version'],
+                    'hash': demo_hash
+                }
             else:
-                gh_instance.asset_upload(package_path, replace=True)
-                any_asset_changed = True
-            uploaded.append(f"{manifest.get('display_name', manifest['name'])} `{manifest['version']}`")
-            new_metadata[asset_name] = {
-                'name': manifest['name'],
-                'version': manifest['version'],
-                'hash': demo_hash
-            }
-        else:
-            print(f"{colors.OKGREEN}No changes for {asset_name} - release asset kept.{colors.ENDC}")
+                print(f"{colors.OKGREEN}No changes for {asset_name} - release asset kept.{colors.ENDC}")
 
-        asset = gh_instance.fetch_asset(asset_name)
-        if asset:
-            link = asset['browser_download_url']
-        else:
-            link = f"https://github.com/{gh_instance.repo}/releases/download/{gh_instance.release['tag_name']}/{asset_name}"
-
-        ## Map index documents to the GitHub asset
-        for index_name in index_names:
-            doc_id, indexed_doc = fetch_indexed_doc(es, index_name, manifest['name'])
-
-            indexed_version = indexed_doc.get('version') if indexed_doc else None
-            version_changed = indexed_version != manifest['version']
-            link_changed = (indexed_doc or {}).get('link') != link
-
-            if indexed_doc and not (asset_changed or version_changed or link_changed):
-                print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")
-                continue
-
-            if indexed_doc and content_changed and not version_changed:
-                print(f"{colors.WARNING}WARNING: [{index_name}] {manifest['name']} content changed but manifest version "
-                      f"is still {manifest['version']} - NECTO will not offer it as an update. "
-                      f"Bump version in manifest.json and changelog.md.{colors.ENDC}")
-                warning = f"{manifest.get('display_name', manifest['name'])} content changed but version is still `{manifest['version']}` - bump it in manifest.json and changelog.md."
-                if warning not in warnings:
-                    warnings.append(warning)
-
-            package_changed = (not indexed_doc) or version_changed or asset_changed
-            published = published_now if package_changed or not indexed_doc else indexed_doc.get('published', published_now)
-            doc = build_doc(manifest, indexed_doc, link, published, package_changed)
-            if not doc_id:
-                doc_id = doc['id']
-
-            action = 'CREATE' if not indexed_doc else 'UPDATE'
-            summary.append(f"[{index_name}] {action} {manifest['name']} {indexed_version} -> {manifest['version']}")
-            if not indexed_doc:
-                change = f"new `{manifest['version']}`"
-            elif version_changed:
-                change = f"`{indexed_version}` -> `{manifest['version']}`"
+            asset = gh_instance.fetch_asset(asset_name)
+            if asset:
+                link = asset['browser_download_url']
             else:
-                change = f"`{manifest['version']}` (package refreshed)" if asset_changed else f"`{manifest['version']}` (link updated)"
-            indexed[labels[index_name]].append(f"{manifest.get('display_name', manifest['name'])} - {change}")
+                link = f"https://github.com/{gh_instance.repo}/releases/download/{gh_instance.release['tag_name']}/{asset_name}"
 
-            if args.dry_run:
-                print(f"{colors.OKCYAN}[Dry run] [{index_name}] Would {action.lower()} {doc_id}:\n{json.dumps(doc, indent=4)}{colors.ENDC}")
-                continue
+            ## Map index documents to the GitHub asset
+            for index_name in index_names:
+                doc_id, indexed_doc = fetch_indexed_doc(es, index_name, manifest['name'])
 
-            resp = es.index(index=index_name, doc_type=None, id=doc_id, body=doc)
-            print(f"{colors.OKGREEN}[{index_name}] {resp['result']} {resp['_id']} - {doc['link']}{colors.ENDC}")
+                indexed_version = indexed_doc.get('version') if indexed_doc else None
+                version_changed = indexed_version != manifest['version']
+                link_changed = (indexed_doc or {}).get('download_link') != link
 
-    ## Keep track of uploaded content hashes
-    if any_asset_changed:
-        os.makedirs('output', exist_ok=True)
-        metadata_path = os.path.join('output', METADATA_ASSET)
-        with open(metadata_path, 'w', encoding='utf-8') as f:
-            json.dump(new_metadata, f, indent=4)
-        gh_instance.asset_upload(metadata_path, replace=True)
+                if indexed_doc and not (asset_changed or version_changed or link_changed):
+                    print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")
+                    continue
+
+                if indexed_doc and content_changed and not version_changed:
+                    print(f"{colors.WARNING}WARNING: [{index_name}] {manifest['name']} content changed but manifest version "
+                          f"is still {manifest['version']} - NECTO will not offer it as an update. "
+                          f"Bump version in manifest.json and changelog.md.{colors.ENDC}")
+                    warning = f"{manifest.get('display_name', manifest['name'])} content changed but version is still `{manifest['version']}` - bump it in manifest.json and changelog.md."
+                    if warning not in warnings:
+                        warnings.append(warning)
+
+                package_changed = (not indexed_doc) or version_changed or asset_changed
+                published = published_now if package_changed or not indexed_doc else indexed_doc.get('published', published_now)
+                doc = build_doc(manifest, indexed_doc, link, published, package_changed)
+                if not doc_id:
+                    doc_id = doc_id_from_name(manifest['name'])
+
+                action = 'CREATE' if not indexed_doc else 'UPDATE'
+                summary.append(f"[{index_name}] {action} {manifest['name']} {indexed_version} -> {manifest['version']}")
+                if not indexed_doc:
+                    change = f"new `{manifest['version']}`"
+                elif version_changed:
+                    change = f"`{indexed_version}` -> `{manifest['version']}`"
+                else:
+                    change = f"`{manifest['version']}` (package refreshed)" if asset_changed else f"`{manifest['version']}` (link updated)"
+                indexed[labels[index_name]].append(f"{manifest.get('display_name', manifest['name'])} - {change}")
+
+                if args.dry_run:
+                    print(f"{colors.OKCYAN}[Dry run] [{index_name}] Would {action.lower()} {doc_id}:\n{json.dumps(doc, indent=4)}{colors.ENDC}")
+                    continue
+
+                resp = es.index(index=index_name, doc_type=None, id=doc_id, body=doc)
+                print(f"{colors.OKGREEN}[{index_name}] {resp['result']} {resp['_id']} - {doc['download_link']}{colors.ENDC}")
+    finally:
+        ## Keep track of uploaded content hashes - also when the run fails midway,
+        ## so the next run does not re-upload assets which are already up to date
+        if any_asset_changed:
+            os.makedirs('output', exist_ok=True)
+            metadata_path = os.path.join('output', METADATA_ASSET)
+            with open(metadata_path, 'w', encoding='utf-8') as f:
+                json.dump(new_metadata, f, indent=4)
+            gh_instance.asset_upload(metadata_path, replace=True)
 
     print(f"\n\n{colors.HEADER}Indexing summary:{colors.ENDC}")
     for line in summary or ['Nothing to index.']:
