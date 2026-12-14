@@ -29,6 +29,12 @@
 
 #include "MikroSDK.Plot"
 
+#ifdef MikroCCoreVersion
+    #if MikroCCoreVersion >= 1
+        #include "delays.h"
+    #endif
+#endif
+
 /* ------------------------------------------------------------------------- */
 /*                         Waveform Selection Macros                         */
 /* ------------------------------------------------------------------------- */
