@@ -49,6 +49,10 @@ Current demos:
       + [CDC](./demos/sdk/demousb/project/cdc/README.md)
       + [HID](./demos/sdk/demousb/project/hid/README.md)
       + [MIDI](./demos/sdk/demousb/project/midi/README.md)
+  + *DUAL CORE*
+    + [DUAL CORE GPIO](./demos/sdk/demodualcoregpio/project/README.md)
+    + [DUAL CORE SPI (IPS DISPLAY 2 CLICK)](./demos/sdk/demodualcorespi/project/README.md)
+    + [DUAL CORE PWM (BUZZER CLICK)](./demos/sdk/demodualcorepwm/project/README.md)
   + *DISPLAY*
     + [LCD](./demos/sdk/demolcd/project/README.md)
     + [DESIGNER](./demos/sdk/demodesigner/project/README.md)

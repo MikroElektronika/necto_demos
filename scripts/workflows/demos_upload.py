@@ -35,7 +35,24 @@ MANIFEST_DOC_FIELDS = [
 def is_status_success(params):
     return params['status'] == 'Success'
 
-def find_directories_with_regex(base_path, regex_pattern):
+## Name of the file holding the message for Mattermost notification.
+MESSAGE_FILE = 'mattermost_message.md'
+
+## Friendly names for selected indexes - real index names are secrets
+## and must not end up in the notification.
+INDEX_LABELS_ENV = {
+    'ES_INDEX_TEST': 'Development',
+    'ES_INDEX_EXPERIMENTAL': 'Experimental',
+    'ES_INDEX_LIVE': 'Live'
+}
+
+def index_label(index_name, position):
+    for env_name, label in INDEX_LABELS_ENV.items():
+        if os.environ.get(env_name) and os.environ.get(env_name) == index_name:
+            return label
+    return f'Index {position + 1}'
+
+def find_demo_directories(base_path, regex_pattern=r'^demo.+'):
     """
     Finds all demo directories (containing project/manifest.json)
     whose name matches the regex pattern.
@@ -131,8 +148,13 @@ def main(args, gh_instance, demos, es):
     new_metadata = dict(existing_metadata)
 
     index_names = [i for i in (args.index_names or '').split('|') if i]
+    labels = {name: index_label(name, pos) for pos, name in enumerate(index_names)}
     any_asset_changed = False
     summary = []
+    ## Data for Mattermost notification
+    uploaded = []
+    indexed = {labels[name]: [] for name in index_names}
+    warnings = []
 
     for demo in demos:
         print(f"\n\n{colors.UNDERLINE}Running for {demo}{colors.ENDC}")
@@ -167,6 +189,7 @@ def main(args, gh_instance, demos, es):
             else:
                 gh_instance.asset_upload(package_path, replace=True)
                 any_asset_changed = True
+            uploaded.append(f"{manifest.get('display_name', manifest['name'])} `{manifest['version']}`")
             new_metadata[asset_name] = {
                 'name': manifest['name'],
                 'version': manifest['version'],
@@ -197,6 +220,9 @@ def main(args, gh_instance, demos, es):
                 print(f"{colors.WARNING}WARNING: [{index_name}] {manifest['name']} content changed but manifest version "
                       f"is still {manifest['version']} - NECTO will not offer it as an update. "
                       f"Bump version in manifest.json and changelog.md.{colors.ENDC}")
+                warning = f"{manifest.get('display_name', manifest['name'])} content changed but version is still `{manifest['version']}` - bump it in manifest.json and changelog.md."
+                if warning not in warnings:
+                    warnings.append(warning)
 
             package_changed = (not indexed_doc) or version_changed or asset_changed
             published = published_now if package_changed or not indexed_doc else indexed_doc.get('published', published_now)
@@ -206,6 +232,13 @@ def main(args, gh_instance, demos, es):
 
             action = 'CREATE' if not indexed_doc else 'UPDATE'
             summary.append(f"[{index_name}] {action} {manifest['name']} {indexed_version} -> {manifest['version']}")
+            if not indexed_doc:
+                change = f"new `{manifest['version']}`"
+            elif version_changed:
+                change = f"`{indexed_version}` -> `{manifest['version']}`"
+            else:
+                change = f"`{manifest['version']}` (package refreshed)" if asset_changed else f"`{manifest['version']}` (link updated)"
+            indexed[labels[index_name]].append(f"{manifest.get('display_name', manifest['name'])} - {change}")
 
             if args.dry_run:
                 print(f"{colors.OKCYAN}[Dry run] [{index_name}] Would {action.lower()} {doc_id}:\n{json.dumps(doc, indent=4)}{colors.ENDC}")
@@ -226,6 +259,44 @@ def main(args, gh_instance, demos, es):
     for line in summary or ['Nothing to index.']:
         print(f"  {line}")
 
+    write_message(args, len(demos), uploaded, indexed, warnings)
+
+def write_message(args, demo_count, uploaded, indexed, warnings):
+    """ Writes Mattermost notification describing what was (or would be) uploaded and indexed. """
+    if args.dry_run:
+        lines = [f"#### :mag: Demos dry run - nothing was uploaded or indexed"]
+        uploaded_title = 'Release assets that would be uploaded'
+        indexed_title = 'Demos that would be indexed'
+    else:
+        lines = [f"#### :rocket: Demos uploaded and indexed"]
+        uploaded_title = 'Uploaded release assets'
+        indexed_title = 'Indexed demos'
+
+    lines.append(f"Checked **{demo_count}** demos, release `{args.gh_tag or 'latest'}`.")
+
+    lines.append(f"\n**{uploaded_title}** ({len(uploaded)}):")
+    lines.extend([f"- {each}" for each in uploaded] or ['- None - all demo packages are up to date.'])
+
+    if indexed:
+        for label, entries in indexed.items():
+            lines.append(f"\n**{indexed_title} - {label}** ({len(entries)}):")
+            lines.extend([f"- {each}" for each in entries] or ['- None - index is up to date.'])
+    else:
+        lines.append('\nNo index selected - nothing indexed.')
+
+    if warnings:
+        lines.append('\n:warning: **Warnings:**')
+        lines.extend([f"- {each}" for each in warnings])
+
+    run_url = os.environ.get('GITHUB_RUN_URL')
+    if run_url:
+        lines.append(f"\n[Workflow run]({run_url})")
+
+    message = '\n'.join(lines) + '\n'
+    with open(MESSAGE_FILE, 'w', encoding='utf-8') as f:
+        f.write(message)
+    print(f"\n\nMattermost message:\n{message}")
+
 if __name__ == "__main__":
     def str2bool(v):
         if isinstance(v, bool):
@@ -237,13 +308,11 @@ if __name__ == "__main__":
         else:
             raise argparse.ArgumentTypeError('Boolean value expected.')
 
-    parser = argparse.ArgumentParser(description='Pack demos, replace changed GitHub release assets and map ES index documents to them.')
+    parser = argparse.ArgumentParser(description='Check all demos, pack and replace GitHub release assets whose content changed and map ES index documents to them.')
     parser.add_argument("gh_repo", help="Github repository name, e.g., 'username/repo'", type=str)
     parser.add_argument("gh_token", help="GitHub Token", type=str)
     parser.add_argument("gh_tag", help="GitHub tag name", type=str)
     parser.add_argument("packer_download_link", type=str, help="Download link for packer scripts.")
-    parser.add_argument('demo', type=str, nargs='?', help='Specify a demo name or regex (optional).', default=None)
-    parser.add_argument('--all_demos', type=str2bool, help='If True - will pack and upload all demos found.', default=False)
     parser.add_argument('--index_names', type=str, help='Target ES index names divided by |. Empty - no indexing.', default='')
     parser.add_argument('--dry_run', type=str2bool, help='If True - only report what would be uploaded/indexed.', default=False)
 
@@ -258,15 +327,11 @@ if __name__ == "__main__":
     ## Set appropriate copyright year
     utils.replace_copyright_year(demo_dir)
 
-    ## If all demos requested, get full list
-    demo_regex = args.demo
-    if args.all_demos:
-        demo_regex = '^demo.+'
-
-    utils.raise_exception(demo_regex)
-    demos = find_directories_with_regex(demo_dir, demo_regex)
+    ## All demos are checked - only the ones whose content hash differs
+    ## from the one stored in release metadata get packed and uploaded
+    demos = find_demo_directories(demo_dir)
     utils.raise_exception(demos)
-    print("%sSelected demos:\n  %s" % (utils.Colors.OKBLUE, '\n  '.join(demos)))
+    print("%sDemos to check:\n  %s" % (utils.Colors.OKBLUE, '\n  '.join(demos)))
 
     ## Initialize github instance for current repository
     gh_instance = gh.repo(
