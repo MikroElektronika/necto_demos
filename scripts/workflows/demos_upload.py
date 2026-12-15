@@ -30,23 +30,21 @@ FORCED_DOC_FIELDS = {
     'hidden': False
 }
 
-## Compilers shown in NECTO package manager, separated by |.
-DEFAULT_SUPPORTED_COMPILER = 'GCC|Clang|mikroC AI|XC'
+## Manifest lists shown in NECTO package manager (Compilers / Architecture).
+## Lists in manifest, indexed as text separated by | - the format NECTO reads.
+## They only describe the demo for the index, so they are not part of the content hash -
+## changing them updates the index without a new demo version.
+INDEX_LIST_FIELDS = ['supported_compiler', 'architecture']
 
-## Demos which can not be built with mikroC AI compilers (USB, Ethernet and LVGL).
-MIKROC_UNSUPPORTED_DEMOS = {
-    'mikroe.demo.sdk.usb.pack',
-    'mikroe.demo.sdk.cyclonetcp.pack',
-    'mikroe.demo.sdk.lwip.pack',
-    'mikroe.demo.sdk.lvgl.keyboard',
-    'mikroe.demo.sdk.lvgl.widget'
-}
+## Version of the content hash format - bumped when hashing changes,
+## so assets get repacked once without reporting content changes.
+HASH_FORMAT = 2
 
-def supported_compiler(name):
-    compilers = DEFAULT_SUPPORTED_COMPILER.split('|')
-    if name in MIKROC_UNSUPPORTED_DEMOS:
-        compilers = [each for each in compilers if not each.startswith('mikroC')]
-    return '|'.join(compilers)
+def index_list_value(value):
+    """ Manifest list (or already | separated text) -> | separated text. """
+    if isinstance(value, list):
+        return '|'.join(str(each).strip() for each in value if str(each).strip())
+    return str(value)
 
 ## Manifest fields copied directly into indexed document.
 MANIFEST_DOC_FIELDS = [
@@ -101,9 +99,17 @@ def hash_directory_contents(directory):
             relative_path = os.path.relpath(file_path, directory).replace(os.sep, '/')
             digest.update(relative_path.encode('utf-8'))
             digest.update(b'\0')
-            with open(file_path, 'rb') as file:
-                for chunk in iter(lambda: file.read(1024 * 1024), b''):
-                    digest.update(chunk)
+            if relative_path == 'project/manifest.json':
+                ## Index only fields do not change the demo itself
+                with open(file_path, 'r', encoding='utf-8') as file:
+                    manifest = json.load(file)
+                for field in INDEX_LIST_FIELDS:
+                    manifest.pop(field, None)
+                digest.update(json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode('utf-8'))
+            else:
+                with open(file_path, 'rb') as file:
+                    for chunk in iter(lambda: file.read(1024 * 1024), b''):
+                        digest.update(chunk)
             digest.update(b'\0')
 
     return digest.hexdigest()
@@ -204,7 +210,12 @@ def build_doc(manifest, indexed_doc, link, published, package_changed):
     doc.pop('link', None)
     doc['published'] = published
     doc['package_changed'] = package_changed
-    doc['supported_compiler'] = supported_compiler(manifest['name'])
+    for field in INDEX_LIST_FIELDS:
+        if field in manifest:
+            doc[field] = index_list_value(manifest[field])
+        else:
+            ## NECTO shows its defaults when the field is missing
+            doc.pop(field, None)
     doc['_type'] = '_doc'
     doc.update(json.loads(json.dumps(FORCED_DOC_FIELDS)))
 
@@ -248,8 +259,12 @@ def main(args, gh_instance, demos, es):
 
             previous = existing_metadata.get(asset_name)
             existing_asset = gh_instance.fetch_asset(asset_name)
-            content_changed = bool(previous) and previous.get('hash') != demo_hash
-            asset_changed = (not previous) or content_changed or (not existing_asset)
+            ## Hash stored in older format can not be compared - asset is repacked once, without reporting content change
+            hash_comparable = bool(previous) and previous.get('hash_format') == HASH_FORMAT
+            content_changed = hash_comparable and previous.get('hash') != demo_hash
+            if previous and not hash_comparable:
+                print(f"{colors.OKCYAN}{asset_name} hash is in older format - asset will be repacked.{colors.ENDC}")
+            asset_changed = (not hash_comparable) or content_changed or (not existing_asset)
 
             if asset_changed:
                 print(f"{colors.WARNING}Changes detected for {asset_name}.{colors.ENDC}")
@@ -271,7 +286,8 @@ def main(args, gh_instance, demos, es):
                 new_metadata[asset_name] = {
                     'name': manifest['name'],
                     'version': manifest['version'],
-                    'hash': demo_hash
+                    'hash': demo_hash,
+                    'hash_format': HASH_FORMAT
                 }
             else:
                 print(f"{colors.OKGREEN}No changes for {asset_name} - release asset kept.{colors.ENDC}")
@@ -290,7 +306,8 @@ def main(args, gh_instance, demos, es):
                 version_changed = indexed_version != manifest['version']
                 link_changed = (indexed_doc or {}).get('download_link') != link
                 fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items()) or \
-                                 (indexed_doc or {}).get('supported_compiler') != supported_compiler(manifest['name'])
+                                 any((indexed_doc or {}).get(field) != (index_list_value(manifest[field]) if field in manifest else None)
+                                     for field in INDEX_LIST_FIELDS)
 
                 if indexed_doc and not (asset_changed or version_changed or link_changed or fields_changed):
                     print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")

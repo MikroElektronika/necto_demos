@@ -12,5 +12,15 @@
     "type": "project",
     "version": "3.0.0",
     "demo": true,
+    "supported_compiler": [
+        "GCC",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "dsPIC",
+        "PIC32"
+    ],
     "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demousb/project"
 }

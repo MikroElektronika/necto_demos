@@ -12,5 +12,23 @@
     "type": "project",
     "version": "3.0.1",
     "demo": true,
+    "supported_compiler": [
+        "GCC",
+        "Clang",
+        "mikroC AI",
+        "XC8",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "RISC-V",
+        "PIC",
+        "dsPIC",
+        "PIC32",
+        "AVR",
+        "RX",
+        "RL78"
+    ],
     "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demoplot/project"
 }
