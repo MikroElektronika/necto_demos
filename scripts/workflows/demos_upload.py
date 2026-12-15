@@ -14,10 +14,7 @@ import classes.class_es as es_cls
 METADATA_ASSET = 'metadata.json'
 
 ## Default values for documents which are not indexed yet.
-## Follows the format of GitHub indexes (same as mikroSDK packages) -
-## author is plain text there, not DBP's {fullName, id} object.
 DEFAULT_DOC_FIELDS = {
-    'author': 'MIKROE',
     'clicks': [],
     'categories': [],
     'class': 'INTERNAL',
@@ -25,9 +22,33 @@ DEFAULT_DOC_FIELDS = {
 }
 
 ## Fields forced on every indexed document, whatever the index holds.
+## Demos are 'project' packages - NECTO reads author.fullName for those
+## (same as clicks), so author must stay DBP's {fullName, id} object.
 FORCED_DOC_FIELDS = {
+    'author': {
+        'fullName': 'MIKROE',
+        'id': 'd94fa629-63d1-4804-9ee3-df710fa464a5'
+    },
     'hidden': False
 }
+
+## Compilers shown in NECTO package manager, separated by |.
+DEFAULT_SUPPORTED_COMPILER = 'GCC|Clang|mikroC AI|XC'
+
+## Demos which can not be built with mikroC AI compilers (USB, Ethernet and LVGL).
+MIKROC_UNSUPPORTED_DEMOS = {
+    'mikroe.demo.sdk.usb.pack',
+    'mikroe.demo.sdk.cyclonetcp.pack',
+    'mikroe.demo.sdk.lwip.pack',
+    'mikroe.demo.sdk.lvgl.keyboard',
+    'mikroe.demo.sdk.lvgl.widget'
+}
+
+def supported_compiler(name):
+    compilers = DEFAULT_SUPPORTED_COMPILER.split('|')
+    if name in MIKROC_UNSUPPORTED_DEMOS:
+        compilers = [each for each in compilers if not each.startswith('mikroC')]
+    return '|'.join(compilers)
 
 ## Manifest fields copied directly into indexed document.
 MANIFEST_DOC_FIELDS = [
@@ -185,8 +206,9 @@ def build_doc(manifest, indexed_doc, link, published, package_changed):
     doc.pop('link', None)
     doc['published'] = published
     doc['package_changed'] = package_changed
+    doc['supported_compiler'] = supported_compiler(manifest['name'])
     doc['_type'] = '_doc'
-    doc.update(FORCED_DOC_FIELDS)
+    doc.update(json.loads(json.dumps(FORCED_DOC_FIELDS)))
 
     return doc
 
@@ -269,7 +291,8 @@ def main(args, gh_instance, demos, es):
                 indexed_version = indexed_doc.get('version') if indexed_doc else None
                 version_changed = indexed_version != manifest['version']
                 link_changed = (indexed_doc or {}).get('download_link') != link
-                fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items())
+                fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items()) or \
+                                 (indexed_doc or {}).get('supported_compiler') != supported_compiler(manifest['name'])
 
                 if indexed_doc and not (asset_changed or version_changed or link_changed or fields_changed):
                     print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")
