@@ -14,9 +14,7 @@ import classes.class_es as es_cls
 METADATA_ASSET = 'metadata.json'
 
 ## Default values for documents which are not indexed yet.
-## Follows the format of DBP documents in 'package' index.
 DEFAULT_DOC_FIELDS = {
-    'readme': None,
     'clicks': [],
     'categories': [],
     'class': 'INTERNAL',
@@ -24,20 +22,13 @@ DEFAULT_DOC_FIELDS = {
 }
 
 ## Fields forced on every indexed document, whatever the index holds.
-## Demos are 'project' packages - NECTO reads author.fullName for those
-## (same as clicks), so author is DBP's {fullName, id} object. That is why
-## demos live in DBP's 'package' index - GitHub indexes map author as text.
+## Author is plain text, as in other GitHub indexes (mikroSDK packages) -
+## these indexes map it as text, so DBP's {fullName, id} object is rejected.
+## NECTO reads plain text author for demos ('project' packages) as well.
 FORCED_DOC_FIELDS = {
-    'author': {
-        'fullName': 'MIKROE',
-        'id': 'd94fa629-63d1-4804-9ee3-df710fa464a5'
-    },
+    'author': 'MIKROE',
     'hidden': False
 }
-
-## Fields kept even if strict mapping does not list them.
-## Kibana v8 requires _type to be in body in order to have doc_type defined.
-OPTIONAL_DOC_FIELDS_KEEP = ['_type']
 
 ## Compilers shown in NECTO package manager, separated by |.
 DEFAULT_SUPPORTED_COMPILER = 'GCC|Clang|mikroC AI|XC'
@@ -68,13 +59,19 @@ def is_status_success(params):
 ## Name of the file holding the message for Mattermost notification.
 MESSAGE_FILE = 'mattermost_message.md'
 
-## Friendly names for indexes shown in the notification.
-INDEX_LABELS = {
-    'package': 'Package (DBP)'
+## Friendly names for selected indexes - real index names are secrets
+## and must not end up in the notification.
+INDEX_LABELS_ENV = {
+    'ES_INDEX_TEST': 'Development',
+    'ES_INDEX_EXPERIMENTAL': 'Experimental',
+    'ES_INDEX_LIVE': 'Live'
 }
 
 def index_label(index_name, position):
-    return INDEX_LABELS.get(index_name, f'Index {position + 1}')
+    for env_name, label in INDEX_LABELS_ENV.items():
+        if os.environ.get(env_name) and os.environ.get(env_name) == index_name:
+            return label
+    return f'Index {position + 1}'
 
 def find_demo_directories(base_path, regex_pattern=r'^demo.+'):
     """
@@ -170,58 +167,28 @@ def mapping_errors(doc, mapping):
 
     return errors
 
-def link_field(mapping):
-    """ DBP's 'package' index keeps download URL in 'link', GitHub indexes in 'download_link'. """
-    properties = mapping.get('properties', {})
-    if 'link' in properties and 'download_link' not in properties:
-        return 'link'
-    return 'download_link'
-
-def is_strict(mapping):
-    return str(mapping.get('dynamic', '')).lower() == 'strict'
-
-def fit_to_mapping(doc, mapping):
-    """ Removes fields a strict index mapping does not know. Returns names of removed fields. """
-    if not is_strict(mapping):
-        return []
-    properties = mapping.get('properties', {})
-    dropped = [key for key in doc if key not in properties and key not in OPTIONAL_DOC_FIELDS_KEEP]
-    for key in dropped:
-        doc.pop(key)
-    return dropped
-
-def check_docs_against_indexes(es, index_names, demos, warnings):
-    """ Returns mappings of selected indexes. Raises if any demo document would be rejected by any of them. """
+def check_docs_against_indexes(es, index_names, demos):
+    """ Raises if any demo document would be rejected by any of the selected indexes. """
     errors = []
-    mappings = {}
     for index_name in index_names:
         mapping = fetch_index_mapping(es, index_name)
-        mappings[index_name] = mapping
-        dropped = set()
         for demo in demos:
             with open(os.path.join(demo, 'project', 'manifest.json'), 'r', encoding='utf-8') as f:
                 manifest = json.load(f)
             ## Fresh document holds every field this script writes
-            doc = build_doc(manifest, None, 'https://link', '1970-01-01T00:00:00+00:00', True, mapping, fit=False)
-            dropped.update(fit_to_mapping(doc, mapping))
+            doc = build_doc(manifest, None, 'https://link', '1970-01-01T00:00:00+00:00', True)
             errors.extend(f"[{index_name}] {manifest['name']}: {error}" for error in mapping_errors(doc, mapping))
-        if dropped:
-            message = f"[{index_name}] strict mapping has no {', '.join(sorted(dropped))} - these fields are not indexed."
-            print(f"{utils.Colors.WARNING}WARNING: {message}{utils.Colors.ENDC}")
-            warnings.append(message)
-        print(f"[{index_name}] Download link is written to '{link_field(mapping)}'.")
 
     if errors:
         raise SystemExit(f"{utils.Colors.FAIL}Documents do not match index mapping:\n  " + '\n  '.join(errors) + utils.Colors.ENDC)
     if index_names:
         print(f"{utils.Colors.OKGREEN}All documents match the index mapping.{utils.Colors.ENDC}")
-    return mappings
 
 def doc_id_from_name(name):
     """ Document ID for new documents - e.g. mikroe.demo.sdk.plot -> mikroe-demo-sdk-plot. """
     return name.replace('.', '-')
 
-def build_doc(manifest, indexed_doc, link, published, package_changed, mapping, fit=True):
+def build_doc(manifest, indexed_doc, link, published, package_changed):
     if indexed_doc:
         doc = dict(indexed_doc)
     else:
@@ -232,17 +199,14 @@ def build_doc(manifest, indexed_doc, link, published, package_changed, mapping, 
             doc[field] = manifest[field]
 
     doc['clicks'] = manifest.get('contents', {}).get('clicks', doc.get('clicks', []))
-    ## Only one of 'link' / 'download_link' is kept - the one the index uses
-    url_field = link_field(mapping)
-    doc.pop('link' if url_field == 'download_link' else 'download_link', None)
-    doc[url_field] = link
+    doc['download_link'] = link
+    ## Older documents (e.g. migrated from DBP) used 'link' - download_link replaces it
+    doc.pop('link', None)
     doc['published'] = published
     doc['package_changed'] = package_changed
     doc['supported_compiler'] = supported_compiler(manifest['name'])
     doc['_type'] = '_doc'
     doc.update(json.loads(json.dumps(FORCED_DOC_FIELDS)))
-    if fit:
-        fit_to_mapping(doc, mapping)
 
     return doc
 
@@ -267,7 +231,7 @@ def main(args, gh_instance, demos, es):
 
     ## Check all documents against index mappings before anything is uploaded,
     ## so a field mismatch fails the run (or shows up in dry run) without side effects
-    mappings = check_docs_against_indexes(es, index_names, demos, warnings)
+    check_docs_against_indexes(es, index_names, demos)
 
     try:
         for demo in demos:
@@ -321,18 +285,12 @@ def main(args, gh_instance, demos, es):
             ## Map index documents to the GitHub asset
             for index_name in index_names:
                 doc_id, indexed_doc = fetch_indexed_doc(es, index_name, manifest['name'])
-                mapping = mappings[index_name]
 
                 indexed_version = indexed_doc.get('version') if indexed_doc else None
                 version_changed = indexed_version != manifest['version']
-                link_changed = (indexed_doc or {}).get(link_field(mapping)) != link
-                ## Any other field this script writes differs from the indexed one
-                fields_changed = False
-                if indexed_doc:
-                    unchanged_doc = build_doc(manifest, indexed_doc, link, indexed_doc.get('published'),
-                                              indexed_doc.get('package_changed'), mapping)
-                    fields_changed = any(indexed_doc.get(key) != value for key, value in unchanged_doc.items() if key != '_type') or \
-                                     any(key not in unchanged_doc for key in indexed_doc)
+                link_changed = (indexed_doc or {}).get('download_link') != link
+                fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items()) or \
+                                 (indexed_doc or {}).get('supported_compiler') != supported_compiler(manifest['name'])
 
                 if indexed_doc and not (asset_changed or version_changed or link_changed or fields_changed):
                     print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")
@@ -348,7 +306,7 @@ def main(args, gh_instance, demos, es):
 
                 package_changed = (not indexed_doc) or version_changed or asset_changed
                 published = published_now if package_changed or not indexed_doc else indexed_doc.get('published', published_now)
-                doc = build_doc(manifest, indexed_doc, link, published, package_changed, mapping)
+                doc = build_doc(manifest, indexed_doc, link, published, package_changed)
                 if not doc_id:
                     doc_id = doc_id_from_name(manifest['name'])
 
@@ -371,7 +329,7 @@ def main(args, gh_instance, demos, es):
                     continue
 
                 resp = es.index(index=index_name, doc_type=None, id=doc_id, body=doc)
-                print(f"{colors.OKGREEN}[{index_name}] {resp['result']} {resp['_id']} - {doc[link_field(mapping)]}{colors.ENDC}")
+                print(f"{colors.OKGREEN}[{index_name}] {resp['result']} {resp['_id']} - {doc['download_link']}{colors.ENDC}")
     finally:
         ## Keep track of uploaded content hashes - also when the run fails midway,
         ## so the next run does not re-upload assets which are already up to date

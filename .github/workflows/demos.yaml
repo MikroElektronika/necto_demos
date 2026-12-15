@@ -7,10 +7,18 @@ on:
         type: string
         description: Which release version to upload packages to (tag name)
         default: "latest"
-      index:
+      index_development:
         type: boolean
-        description: Index to package index (DBP) - shared by all NECTO environments
+        description: Index to Development
         default: true
+      index_experimental:
+        type: boolean
+        description: Index to Experimental
+        default: false
+      index_live:
+        type: boolean
+        description: Index to Live
+        default: false
       dry_run:
         type: boolean
         description: Only report what would be uploaded/indexed
@@ -42,14 +50,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/requirements/demos.txt
 
-      ## Demos are 'project' packages and NECTO expects DBP's author object for them,
-      ## which GitHub indexes (author mapped as text) reject - so demos go to 'package' index.
       - name: Resolve selected indexes
         id: resolve-index
+        env:
+          ES_INDEX_LIVE: ${{ secrets.ES_INDEX_LIVE }}
+          ES_INDEX_TEST: ${{ secrets.ES_INDEX_TEST }}
+          ES_INDEX_EXPERIMENTAL: ${{ secrets.ES_INDEX_EXPERIMENTAL }}
         run: |
-          index_names=""
-          if [[ "${{ github.event.inputs.index }}" == "true" ]]; then index_names="package"; fi
+          indexes=()
+          if [[ "${{ github.event.inputs.index_development }}" == "true" ]]; then indexes+=("$ES_INDEX_TEST"); fi
+          if [[ "${{ github.event.inputs.index_experimental }}" == "true" ]]; then indexes+=("$ES_INDEX_EXPERIMENTAL"); fi
+          if [[ "${{ github.event.inputs.index_live }}" == "true" ]]; then indexes+=("$ES_INDEX_LIVE"); fi
+          index_names=$(IFS='|'; echo "${indexes[*]}")
           echo "index_names=$index_names" >> "$GITHUB_OUTPUT"
+          echo "Selected ${#indexes[@]} index(es)."
 
       ## All demos are checked - only demos whose content hash differs from
       ## the one stored in release metadata.json are packed and uploaded.
@@ -58,6 +72,10 @@ jobs:
           ES_HOST: ${{ secrets.ES_HOST }}
           ES_USER: ${{ secrets.ES_USER }}
           ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ## Used only to show friendly index names in the notification
+          ES_INDEX_LIVE: ${{ secrets.ES_INDEX_LIVE }}
+          ES_INDEX_TEST: ${{ secrets.ES_INDEX_TEST }}
+          ES_INDEX_EXPERIMENTAL: ${{ secrets.ES_INDEX_EXPERIMENTAL }}
           GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           echo "Checking all demos for changes..."
