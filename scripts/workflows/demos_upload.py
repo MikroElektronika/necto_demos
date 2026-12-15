@@ -14,7 +14,9 @@ import classes.class_es as es_cls
 METADATA_ASSET = 'metadata.json'
 
 ## Default values for documents which are not indexed yet.
+## Follows the format of DBP documents in 'package' index.
 DEFAULT_DOC_FIELDS = {
+    'readme': None,
     'clicks': [],
     'categories': [],
     'class': 'INTERNAL',
@@ -23,7 +25,8 @@ DEFAULT_DOC_FIELDS = {
 
 ## Fields forced on every indexed document, whatever the index holds.
 ## Demos are 'project' packages - NECTO reads author.fullName for those
-## (same as clicks), so author must stay DBP's {fullName, id} object.
+## (same as clicks), so author is DBP's {fullName, id} object. That is why
+## demos live in DBP's 'package' index - GitHub indexes map author as text.
 FORCED_DOC_FIELDS = {
     'author': {
         'fullName': 'MIKROE',
@@ -61,19 +64,13 @@ def is_status_success(params):
 ## Name of the file holding the message for Mattermost notification.
 MESSAGE_FILE = 'mattermost_message.md'
 
-## Friendly names for selected indexes - real index names are secrets
-## and must not end up in the notification.
-INDEX_LABELS_ENV = {
-    'ES_INDEX_TEST': 'Development',
-    'ES_INDEX_EXPERIMENTAL': 'Experimental',
-    'ES_INDEX_LIVE': 'Live'
+## Friendly names for indexes shown in the notification.
+INDEX_LABELS = {
+    'package': 'Package (DBP)'
 }
 
 def index_label(index_name, position):
-    for env_name, label in INDEX_LABELS_ENV.items():
-        if os.environ.get(env_name) and os.environ.get(env_name) == index_name:
-            return label
-    return f'Index {position + 1}'
+    return INDEX_LABELS.get(index_name, f'Index {position + 1}')
 
 def find_demo_directories(base_path, regex_pattern=r'^demo.+'):
     """
