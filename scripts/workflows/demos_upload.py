@@ -24,6 +24,11 @@ DEFAULT_DOC_FIELDS = {
     'downloadCount': 0
 }
 
+## Fields forced on every indexed document, whatever the index holds.
+FORCED_DOC_FIELDS = {
+    'hidden': False
+}
+
 ## Manifest fields copied directly into indexed document.
 MANIFEST_DOC_FIELDS = [
     'display_name', 'name', 'type', 'version', 'demo', 'contents', 'link_github'
@@ -181,6 +186,7 @@ def build_doc(manifest, indexed_doc, link, published, package_changed):
     doc['published'] = published
     doc['package_changed'] = package_changed
     doc['_type'] = '_doc'
+    doc.update(FORCED_DOC_FIELDS)
 
     return doc
 
@@ -263,8 +269,9 @@ def main(args, gh_instance, demos, es):
                 indexed_version = indexed_doc.get('version') if indexed_doc else None
                 version_changed = indexed_version != manifest['version']
                 link_changed = (indexed_doc or {}).get('download_link') != link
+                fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items())
 
-                if indexed_doc and not (asset_changed or version_changed or link_changed):
+                if indexed_doc and not (asset_changed or version_changed or link_changed or fields_changed):
                     print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")
                     continue
 
@@ -288,8 +295,12 @@ def main(args, gh_instance, demos, es):
                     change = f"new `{manifest['version']}`"
                 elif version_changed:
                     change = f"`{indexed_version}` -> `{manifest['version']}`"
+                elif asset_changed:
+                    change = f"`{manifest['version']}` (package refreshed)"
+                elif link_changed:
+                    change = f"`{manifest['version']}` (link updated)"
                 else:
-                    change = f"`{manifest['version']}` (package refreshed)" if asset_changed else f"`{manifest['version']}` (link updated)"
+                    change = f"`{manifest['version']}` (fields updated)"
                 indexed[labels[index_name]].append(f"{manifest.get('display_name', manifest['name'])} - {change}")
 
                 if args.dry_run:
