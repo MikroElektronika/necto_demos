@@ -30,5 +30,6 @@
         "RX",
         "RL78"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demoi2c/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demoi2c/project",
+    "icon": "resources/mikroe.demo.sdk.i2c.png"
 }

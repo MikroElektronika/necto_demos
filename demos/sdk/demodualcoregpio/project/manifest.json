@@ -30,5 +30,6 @@
         "RX",
         "RL78"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodualcoregpio/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodualcoregpio/project",
+    "icon": "resources/mikroe.demo.sdk.dualcore.gpio.png"
 }

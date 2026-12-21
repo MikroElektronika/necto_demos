@@ -20,5 +20,6 @@
         "ARM",
         "PIC32"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demolwip/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demolwip/project",
+    "icon": "resources/mikroe.demo.sdk.lwip.pack.png"
 }

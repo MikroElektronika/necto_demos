@@ -22,5 +22,6 @@
         "dsPIC",
         "PIC32"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demousb/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demousb/project",
+    "icon": "resources/mikroe.demo.sdk.usb.pack.png"
 }

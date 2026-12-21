@@ -29,5 +29,6 @@
         "RX",
         "RL78"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demobaremetal/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demobaremetal/project",
+    "icon": "resources/mikroe.demo.bare_metal.motor.png"
 }

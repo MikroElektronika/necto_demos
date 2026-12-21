@@ -36,6 +36,11 @@ FORCED_DOC_FIELDS = {
 ## changing them updates the index without a new demo version.
 INDEX_LIST_FIELDS = ['supported_compiler', 'architecture']
 
+## Demo picture, a path in this repository (e.g. resources/mikroe.demo.sdk.uart.png) -
+## indexed as given, like hardware 'icon' paths in the NECTO database; clients load it
+## from raw.githubusercontent.com. Index only, so it is not part of the content hash either.
+INDEX_TEXT_FIELDS = ['icon']
+
 ## Version of the content hash format - bumped when hashing changes,
 ## so assets get repacked once without reporting content changes.
 HASH_FORMAT = 2
@@ -103,7 +108,7 @@ def hash_directory_contents(directory):
                 ## Index only fields do not change the demo itself
                 with open(file_path, 'r', encoding='utf-8') as file:
                     manifest = json.load(file)
-                for field in INDEX_LIST_FIELDS:
+                for field in INDEX_LIST_FIELDS + INDEX_TEXT_FIELDS:
                     manifest.pop(field, None)
                 digest.update(json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode('utf-8'))
             else:
@@ -216,6 +221,11 @@ def build_doc(manifest, indexed_doc, link, published, package_changed):
         else:
             ## NECTO shows its defaults when the field is missing
             doc.pop(field, None)
+    for field in INDEX_TEXT_FIELDS:
+        if manifest.get(field):
+            doc[field] = str(manifest[field])
+        else:
+            doc.pop(field, None)
     doc['_type'] = '_doc'
     doc.update(json.loads(json.dumps(FORCED_DOC_FIELDS)))
 
@@ -307,7 +317,9 @@ def main(args, gh_instance, demos, es):
                 link_changed = (indexed_doc or {}).get('download_link') != link
                 fields_changed = any((indexed_doc or {}).get(key) != value for key, value in FORCED_DOC_FIELDS.items()) or \
                                  any((indexed_doc or {}).get(field) != (index_list_value(manifest[field]) if field in manifest else None)
-                                     for field in INDEX_LIST_FIELDS)
+                                     for field in INDEX_LIST_FIELDS) or \
+                                 any((indexed_doc or {}).get(field) != (str(manifest[field]) if manifest.get(field) else None)
+                                     for field in INDEX_TEXT_FIELDS)
 
                 if indexed_doc and not (asset_changed or version_changed or link_changed or fields_changed):
                     print(f"{colors.OKGREEN}[{index_name}] {manifest['name']} is up to date.{colors.ENDC}")

@@ -30,5 +30,6 @@
         "RX",
         "RL78"
     ],
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodmam2m/project"
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodmam2m/project",
+    "icon": "resources/mikroe.demo.sdk.dma.m2m.png"
 }
