@@ -12,5 +12,14 @@
     "type": "project",
     "version": "3.0.0",
     "demo": true,
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/democyclonetcp/project"
+    "supported_compiler": [
+        "GCC",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "PIC32"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/democyclonetcp/project",
+    "icon": "resources/mikroe.demo.sdk.cyclonetcp.pack.png"
 }

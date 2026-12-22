@@ -7,13 +7,21 @@ on:
         type: string
         description: Which release version to upload packages to (tag name)
         default: "latest"
-      demo_names:
-        type: string
-        description: Which demos to upload (specific one or regex for multiple)
-        default: ''
-      demos_all:
+      index_development:
         type: boolean
-        description: Select to upload all demos in repository
+        description: Index to Development
+        default: true
+      index_experimental:
+        type: boolean
+        description: Index to Experimental
+        default: false
+      index_live:
+        type: boolean
+        description: Index to Live
+        default: false
+      dry_run:
+        type: boolean
+        description: Only report what would be uploaded/indexed
         default: false
 
 jobs:
@@ -42,7 +50,67 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r scripts/requirements/demos.txt
 
-      - name: Package and upload demos
+      - name: Resolve selected indexes
+        id: resolve-index
+        env:
+          ES_INDEX_LIVE: ${{ secrets.ES_INDEX_LIVE }}
+          ES_INDEX_TEST: ${{ secrets.ES_INDEX_TEST }}
+          ES_INDEX_EXPERIMENTAL: ${{ secrets.ES_INDEX_EXPERIMENTAL }}
         run: |
-          echo "Uploading demos..."
-          python -u scripts/workflows/demos_upload.py ${{ github.repository }} ${{ steps.app-token.outputs.token }} ${{ github.event.inputs.release_version }} ${{ secrets.PACKER_DOWNLOAD_LINK }} ${{ secrets.PACKER_USERNAME }} ${{ secrets.PACKER_PASSWORD }} ${{ secrets.PACKER_URL }} "${{ github.event.inputs.demo_names }}" "--all_demos" "${{ github.event.inputs.demos_all }}"
+          indexes=()
+          if [[ "${{ github.event.inputs.index_development }}" == "true" ]]; then indexes+=("$ES_INDEX_TEST"); fi
+          if [[ "${{ github.event.inputs.index_experimental }}" == "true" ]]; then indexes+=("$ES_INDEX_EXPERIMENTAL"); fi
+          if [[ "${{ github.event.inputs.index_live }}" == "true" ]]; then indexes+=("$ES_INDEX_LIVE"); fi
+          index_names=$(IFS='|'; echo "${indexes[*]}")
+          echo "index_names=$index_names" >> "$GITHUB_OUTPUT"
+          echo "Selected ${#indexes[@]} index(es)."
+
+      ## All demos are checked - only demos whose content hash differs from
+      ## the one stored in release metadata.json are packed and uploaded.
+      - name: Package, upload changed demos and index them
+        env:
+          ES_HOST: ${{ secrets.ES_HOST }}
+          ES_USER: ${{ secrets.ES_USER }}
+          ES_PASSWORD: ${{ secrets.ES_PASSWORD }}
+          ## Used only to show friendly index names in the notification
+          ES_INDEX_LIVE: ${{ secrets.ES_INDEX_LIVE }}
+          ES_INDEX_TEST: ${{ secrets.ES_INDEX_TEST }}
+          ES_INDEX_EXPERIMENTAL: ${{ secrets.ES_INDEX_EXPERIMENTAL }}
+          GITHUB_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          echo "Checking all demos for changes..."
+          python -u scripts/workflows/demos_upload.py \
+            "${{ github.repository }}" \
+            "${{ steps.app-token.outputs.token }}" \
+            "${{ github.event.inputs.release_version }}" \
+            "${{ secrets.PACKER_DOWNLOAD_LINK }}" \
+            --index_names "${{ steps.resolve-index.outputs.index_names }}" \
+            --dry_run "${{ github.event.inputs.dry_run }}"
+
+      - name: Notify Mattermost
+        env:
+          DEMOS_CHANNEL_WEBHOOK: ${{ secrets.DEMOS_CHANNEL_WEBHOOK }}
+        run: |
+          if [[ -z "$DEMOS_CHANNEL_WEBHOOK" ]]; then
+            echo "DEMOS_CHANNEL_WEBHOOK secret is not set - skipping notification."
+            exit 0
+          fi
+          jq -n --rawfile text mattermost_message.md '{text: $text}' > mattermost_payload.json
+          curl --fail -sS -X POST -H 'Content-Type: application/json' \
+            --data @mattermost_payload.json \
+            "$DEMOS_CHANNEL_WEBHOOK"
+
+      - name: Notify Mattermost - failure
+        if: ${{ failure() }}
+        env:
+          DEMOS_CHANNEL_WEBHOOK: ${{ secrets.DEMOS_CHANNEL_WEBHOOK }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -z "$DEMOS_CHANNEL_WEBHOOK" ]]; then
+            exit 0
+          fi
+          if [[ "${{ github.event.inputs.dry_run }}" == "true" ]]; then mode="dry run"; else mode="upload/index"; fi
+          jq -n --arg text "#### :x: Demos $mode failed"$'\n'"Check the [workflow run]($RUN_URL) for details." '{text: $text}' > mattermost_payload.json
+          curl --fail -sS -X POST -H 'Content-Type: application/json' \
+            --data @mattermost_payload.json \
+            "$DEMOS_CHANNEL_WEBHOOK"

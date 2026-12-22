@@ -1,0 +1,35 @@
+{
+    "contents": {
+        "clicks": [],
+        "examples": [
+            {
+                "path": "Dual Core GPIO Demo"
+            }
+        ]
+    },
+    "display_name": "Dual Core GPIO Demo",
+    "name": "mikroe.demo.sdk.dualcore.gpio",
+    "type": "project",
+    "version": "3.0.0",
+    "demo": true,
+    "supported_compiler": [
+        "GCC",
+        "Clang",
+        "mikroC AI",
+        "XC8",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "RISC-V",
+        "PIC",
+        "dsPIC",
+        "PIC32",
+        "AVR",
+        "RX",
+        "RL78"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodualcoregpio/project",
+    "icon": "resources/mikroe.demo.sdk.dualcore.gpio.png"
+}

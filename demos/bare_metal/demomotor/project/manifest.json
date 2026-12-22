@@ -10,7 +10,25 @@
     "display_name": "Bare Metal Motor Demo",
     "name": "mikroe.demo.bare_metal.motor",
     "type": "project",
-    "version": "3.1.0",
+    "version": "3.1.1",
     "demo": true,
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demobaremetal/project"
+    "supported_compiler": [
+        "GCC",
+        "Clang",
+        "XC8",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "RISC-V",
+        "PIC",
+        "dsPIC",
+        "PIC32",
+        "AVR",
+        "RX",
+        "RL78"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demobaremetal/project",
+    "icon": "resources/mikroe.demo.bare_metal.motor.png"
 }

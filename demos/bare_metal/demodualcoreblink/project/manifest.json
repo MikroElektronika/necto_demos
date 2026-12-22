@@ -10,7 +10,26 @@
     "display_name": "Dual Core LED Blink Demo",
     "name": "mikroe.demo.bare_metal.dualcoreblink",
     "type": "project",
-    "version": "3.0.0",
+    "version": "3.1.0",
     "demo": true,
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demodualcoreblink/project"
+    "supported_compiler": [
+        "GCC",
+        "Clang",
+        "mikroC AI",
+        "XC8",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "RISC-V",
+        "PIC",
+        "dsPIC",
+        "PIC32",
+        "AVR",
+        "RX",
+        "RL78"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/bare_metal/demodualcoreblink/project",
+    "icon": "resources/mikroe.demo.bare_metal.dualcoreblink.png"
 }

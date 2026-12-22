@@ -14,7 +14,7 @@ extern "C" {
 #include "lvgl.h"
 
 void lv_port_indev_init(void);
-void process_tp();
+void process_tp(void);
 
 #ifdef __cplusplus
 } /*extern "C"*/

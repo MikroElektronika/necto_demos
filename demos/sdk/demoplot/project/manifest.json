@@ -10,7 +10,26 @@
     "display_name": "Plot Demo",
     "name": "mikroe.demo.sdk.plot",
     "type": "project",
-    "version": "3.0.0",
+    "version": "3.0.1",
     "demo": true,
-    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demoplot/project"
+    "supported_compiler": [
+        "GCC",
+        "Clang",
+        "mikroC AI",
+        "XC8",
+        "XC16",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "RISC-V",
+        "PIC",
+        "dsPIC",
+        "PIC32",
+        "AVR",
+        "RX",
+        "RL78"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demoplot/project",
+    "icon": "resources/mikroe.demo.sdk.plot.png"
 }

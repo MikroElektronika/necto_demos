@@ -1,0 +1,25 @@
+{
+    "contents": {
+        "clicks": [],
+        "examples": [
+            {
+                "path": "lwIP Demo Pack"
+            }
+        ]
+    },
+    "display_name": "lwIP Demo Pack",
+    "name": "mikroe.demo.sdk.lwip.pack",
+    "type": "project",
+    "version": "3.0.0",
+    "demo": true,
+    "supported_compiler": [
+        "GCC",
+        "XC32"
+    ],
+    "architecture": [
+        "ARM",
+        "PIC32"
+    ],
+    "link_github": "https://github.com/MikroElektronika/necto_demos/tree/main/demos/sdk/demolwip/project",
+    "icon": "resources/mikroe.demo.sdk.lwip.pack.png"
+}

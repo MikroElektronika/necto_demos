@@ -20,6 +20,13 @@
 #include "1ms_Timer.h"
 #include "screens.h"
 
+/* LVGL 8 and LVGL 9 compatibility: lv_event_send() takes an event list in LVGL 9. */
+#if LVGL_VERSION_MAJOR >= 9
+    #define demo_send_event(obj, code, param) lv_obj_send_event(obj, code, param)
+#else
+    #define demo_send_event(obj, code, param) lv_event_send(obj, code, param)
+#endif
+
 void board_init()
 {
     lv_init();
@@ -73,7 +80,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
             // Display the changes
             lv_task_handler();
             // Trigger the Keyboard Click event
-            lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)SPACE_CHARACTER_BUTTON);
+            demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)SPACE_CHARACTER_BUTTON);
             // Set Keyboard Button to be in released state
             lv_btnmatrix_clear_btn_ctrl(keyboard, SPACE_CHARACTER_BUTTON, LV_BTNMATRIX_CTRL_CHECKED);
             // Display the changes
@@ -90,7 +97,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
             // Display the changes
             lv_task_handler();
             // Trigger the Keyboard Click event
-            lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)ENTER_CHARACTER_BUTTON);
+            demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)ENTER_CHARACTER_BUTTON);
             // Set Keyboard Button to be in released state
             lv_btnmatrix_clear_btn_ctrl(keyboard, ENTER_CHARACTER_BUTTON, LV_BTNMATRIX_CTRL_CHECKED);
             // Display the changes
@@ -99,7 +106,6 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
         }
 
         for (int j = 0; btn_map_lower[j] != '\0'; j++) {
-            printf_me("%c   %c\n", btn_map_lower[j], c);
             if (btn_map_lower[j] == c) {
                 // Set Keyboard Button to be in pressed state
                 lv_btnmatrix_set_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
@@ -108,7 +114,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
                 // Display the changes
                 lv_task_handler();
                 // Trigger the Keyboard Click event
-                lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
+                demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
                 // Set Keyboard Button to be in released state
                 lv_btnmatrix_clear_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
                 // Display the changes
@@ -133,7 +139,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
                     // Display the changes
                     lv_task_handler();
                     // Trigger the Keyboard Click event
-                    lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
+                    demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
                     // Set Keyboard Button to be in released state
                     lv_btnmatrix_clear_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
                     // Display the changes
@@ -163,7 +169,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
                     // Display the changes
                     lv_task_handler();
                     // Trigger the Keyboard Click event
-                    lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
+                    demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
                     // Set Keyboard Button to be in released state
                     lv_btnmatrix_clear_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
                     // Display the changes
@@ -185,7 +191,6 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
             // Display the changes
             lv_task_handler();
             for (int j = 0; btn_map_number[j] != '\0'; j++) {
-                printf_me("%c   %c\n", btn_map_number[j], c);
                 if (btn_map_number[j] == c) {
                     // Set Keyboard Button to be in pressed state
                     lv_btnmatrix_set_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
@@ -194,7 +199,7 @@ void simulate_button_clicks(lv_obj_t *keyboard, const char *text) {
                     // Display the changes
                     lv_task_handler();
                     // Trigger the Keyboard Click event
-                    lv_event_send(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
+                    demo_send_event(keyboard, LV_EVENT_CLICKED, (void *)(uintptr_t)j);
                     // Set Keyboard Button to be in released state
                     lv_btnmatrix_clear_btn_ctrl(keyboard, j, LV_BTNMATRIX_CTRL_CHECKED);
                     // Display the changes
@@ -235,7 +240,7 @@ int main(void)
 
     lv_textarea_set_cursor_pos(lvgl_second_screen_ui.textarea_0, LV_TEXTAREA_CURSOR_LAST);
     lv_obj_add_state(lvgl_second_screen_ui.textarea_0, LV_STATE_FOCUSED);
-    lv_event_send(lvgl_second_screen_ui.textarea_0, LV_EVENT_FOCUSED, NULL);
+    demo_send_event(lvgl_second_screen_ui.textarea_0, LV_EVENT_FOCUSED, NULL);
     lv_textarea_set_text(lvgl_second_screen_ui.textarea_0, "");
     lv_task_handler();
 
