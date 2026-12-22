@@ -20,6 +20,7 @@
 **  USE OR OTHER DEALINGS IN THE SOFTWARE.
 ****************************************************************************/
 
+#include "delays.h"
 #include "bm_board.h"
 
 /**
@@ -61,6 +62,61 @@ void toggle_pins() {
 
     return;
 }
+
+#if defined(BM_GPIO_RA6B1)
+/* ========================================================================= */
+/* RA6B1: GPIO->Px_yy_MODE_REG / Px_SET_DATA_REG / Px_RESET_DATA_REG          */
+/* ========================================================================= */
+
+// Number of pins in ports P0 and P1 (Px_yy_MODE_REG registers are contiguous).
+#define BM_GPIO_P0_PIN_COUNT    32
+#define BM_GPIO_P1_PIN_COUNT    8
+
+static inline volatile uint32_t *pin_mode_reg( const Pin *p )
+{
+    uint32_t index = p->pin;
+
+    if ( p->port >= 1 )
+        index += BM_GPIO_P0_PIN_COUNT;
+    if ( p->port >= 2 )
+        index += BM_GPIO_P1_PIN_COUNT;
+
+    return &( &GPIO->P0_00_MODE_REG )[index];
+}
+
+static inline void pin_write( const Pin *p, uint8_t state )
+{
+    // Px_SET_DATA_REG and Px_RESET_DATA_REG are laid out per port, 4 bytes apart.
+    if ( state )
+        ( &GPIO->P0_SET_DATA_REG )[p->port] = 1UL << p->pin;
+    else
+        ( &GPIO->P0_RESET_DATA_REG )[p->port] = 1UL << p->pin;
+}
+
+static inline void pin_init_output( const Pin *p, uint8_t init_state )
+{
+    // Drive the requested level before the pin becomes an output.
+    pin_write( p, init_state );
+
+    // PID = 0 (GPIO), PUPD = 0b11 (output), PPOD = 0 (push-pull).
+    *pin_mode_reg( p ) = GPIO_P0_00_MODE_REG_PUPD_Msk;
+
+    // Release the pad latch so the new pad configuration takes effect.
+    // Px_SET_PAD_LATCH_REG registers are 12 bytes (3 words) apart per port.
+    ( &CRG_TOP->P0_SET_PAD_LATCH_REG )[p->port * 3] = 1UL << p->pin;
+}
+
+static inline void pin_toggle( const Pin *p )
+{
+    uint32_t level = ( &GPIO->P0_DATA_REG )[p->port] & ( 1UL << p->pin );
+
+    pin_write( p, !level );
+}
+
+#else
+/* ========================================================================= */
+/* RA family: R_PORTn->PDR / PODR                                            */
+/* ========================================================================= */
 
 static inline void pin_init_output( const Pin *p, uint8_t init_state )
 {
@@ -133,3 +189,5 @@ static inline void pin_toggle( const Pin *p )
 {
     p->port->PODR ^= p->pin_mask;
 }
+
+#endif

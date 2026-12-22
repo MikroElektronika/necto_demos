@@ -10,7 +10,7 @@
     "display_name": "Bare Metal LED Blinking Demo",
     "name": "mikroe.demo.bare_metal.blink",
     "type": "project",
-    "version": "3.0.3",
+    "version": "3.0.10",
     "demo": true,
     "supported_compiler": [
         "GCC",
