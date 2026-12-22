@@ -27,6 +27,15 @@ target_include_directories(bare_metal_blinking_demo
         ${vendor}/${board}
 )
 
+# ArteryTek mcu.h (vendor CMSIS header) requires the device to be selected
+# through a preprocessor macro named after the MCU (e.g. AT32F403AVGT7).
+if (${vendor} STREQUAL "arterytek")
+    target_compile_definitions(bare_metal_blinking_demo
+        PUBLIC
+            ${MCU_NAME}=  # empty, same as the define in newer core mcu.h (no redefinition warning)
+    )
+endif()
+
 find_package(MikroC.Core REQUIRED)
 target_link_libraries(bare_metal_blinking_demo
     PUBLIC
