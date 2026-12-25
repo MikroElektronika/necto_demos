@@ -8,7 +8,7 @@ endif()
 
 include(mikroeUtils)
 include(${CMAKE_CURRENT_SOURCE_DIR}/1ms_timer/TimerHeaderConfig.cmake)
-
+set(LVGL_VERSION "9.4.0" CACHE STRING "" FORCE)
 set(PROJECT_TYPE "lvgl_designer" CACHE STRING "" FORCE)
 
 add_executable(demo_lvgl_widgets
@@ -32,16 +32,15 @@ set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS resource.mres)
 find_package(MikroC.Core REQUIRED)
 find_package_me(MikroSDK.LVGL.Common REQUIRED)
 find_package_me(MikroSDK.GraphicLibrary REQUIRED)
-find_package_me(MikroSDK.LVGL)
 
 lvgl_designer_generator(demo_lvgl_widgets resource.mres main_screen.mscr)
 
 target_link_libraries(demo_lvgl_widgets
     PUBLIC
         MikroC.Core
-        MikroSDK.LVGL
         MikroSDK.LVGL.Common
         MikroSDK.GraphicLibrary
+        lvgl
 )
 
 if(NOT DEFINED IS_PD_SETUP)
