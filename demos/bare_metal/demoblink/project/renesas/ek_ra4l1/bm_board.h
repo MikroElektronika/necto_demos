@@ -42,7 +42,7 @@ static const Pin mikrobus_pins[] = {
 static const Pin board_leds[] = {
     { R_PORT6, 1 << 9 },    // LD1
     { R_PORT6, 1 << 10 },   // LD2
-    { R_PORT6, 1 <<  }, // LD3
+    { R_PORT6, 1 << 1 },    // LD3
 };
 
 /**

@@ -29,10 +29,10 @@ static const Pin mikrobus_pins[] = {
  * available on the target board.
  */
 static const Pin board_leds[] = {
-    { R_PORTA, 1 << 12 },   // Inverter Board 1 LD1
-    { R_PORTA, 1 << 14 },   // Inverter Board 1 LD2
+    { R_PORT10, 1 << 12 },   // Inverter Board 1 LD1
+    { R_PORT10, 1 << 14 },   // Inverter Board 1 LD2
     { R_PORT6, 1 << 6 },    // Inverter Board 2 LD1
-    { R_PORTA, 1 << 6 },    // Inverter Board 2 LD2
+    { R_PORT10, 1 << 6 },    // Inverter Board 2 LD2
 };
 
 /**

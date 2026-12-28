@@ -27,6 +27,10 @@ target_include_directories(bare_metal_blinking_demo
         ${vendor}/${board}
 )
 
+# Same C standard as the core library. Some vendor mcu.h headers define their
+# own bool type, which GCC 15 rejects in its default standard (C23).
+set_target_properties(bare_metal_blinking_demo PROPERTIES C_STANDARD 99)
+
 # ArteryTek mcu.h (vendor CMSIS header) requires the device to be selected
 # through a preprocessor macro named after the MCU (e.g. AT32F403AVGT7).
 if (${vendor} STREQUAL "arterytek")
