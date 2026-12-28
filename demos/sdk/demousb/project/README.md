@@ -3,7 +3,7 @@
 ---
 
 - **Authors**     : [MikroE](https://github.com/MikroElektronika)
-- **Version**     : 3.0.0
+- **Version**     : 3.0.1
 - **Date**        : ${COPYRIGHT_YEAR}.
 
 ## CONTENTS

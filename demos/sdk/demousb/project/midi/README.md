@@ -6,7 +6,7 @@ Code developed on [UNI-DS v8](https://www.mikroe.com/uni-ds-v8) and it can be us
 
 - **Authors**     : [MikroE](https://github.com/MikroElektronika)
                   , [Hathach](https://github.com/hathach/tinyusb)
-- **Version**     : 3.0.0
+- **Version**     : 3.0.1
 - **Date**        : ${COPYRIGHT_YEAR}.
 
 ---
@@ -51,8 +51,8 @@ In order to make this example work, proper clock setup is needed. To create a se
 2. Choose **GCC ARM** or **RISC-V GNU** compiler.
 3. Choose the board you are using.
 4. Choose the MCU that has USB functionality and click **Advanced** to enter clock configuration window.
-5. In the **Config scheme** field choose the option with *_USB* in the end.
-6. If there is no such option, then either USB for this MCU is not supported in current version of SDK, or this MCU doesn't have USB functionality.
+5. In the **Config scheme** field choose the option with *_USB* in the end. If this scheme exists for your MCU, it must be selected - otherwise the demo may not start (e.g. SAME70, SAMS70, SAMV70 and SAMV71).
+6. If there is no such option, then either USB for this MCU is not supported in current version of SDK, or this MCU doesn't have USB functionality. MAX32690 is an exception: it doesn't need a USB scheme, use its default clock settings.
 7. Complete the setup.
 8. Program the MCU with created setup.
 9. Download [MIDI-OX](http://www.midiox.com/) application if using windows OS.
