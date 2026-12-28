@@ -1,5 +1,10 @@
 # Changelog
 
+## Version 3.0.1
+
+- Fixed endpoint numbers for SAMx7x and MAX32690, which don't support the same endpoint number in both directions.
+- Updated clock scheme instructions in the README.
+
 ## Version 3.0.0
 
 - New structure
