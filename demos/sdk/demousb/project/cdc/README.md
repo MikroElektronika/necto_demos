@@ -5,7 +5,7 @@ It will allow a Device to be recognized as a MSC storage device when connected t
 
 - **Authors**     : [MikroE](https://github.com/MikroElektronika)
                   , [Hathach](https://github.com/hathach/tinyusb)
-- **Version**     : 3.0.0
+- **Version**     : 3.0.1
 - **Date**        : ${COPYRIGHT_YEAR}.
 
 ## Hardware Support
@@ -25,8 +25,8 @@ For example to work, proper clock setup is needed. To create a setup with the ad
 2. Select GCC ARM or RISC-V compiler and click Next.
 3. Select Board you are using.
 4. Select your MCU and click on Advanced.
-5. Select Config scheme from drop down menu, it will have MCU_NAME_USB name.
-6. If you dont see MCU_NAME_USB scheme for your MCU then USB module is not supported.
+5. Select Config scheme from drop down menu, it will have MCU_NAME_USB name. If this scheme exists for your MCU, it must be selected - otherwise the demo may not start (e.g. SAME70, SAMS70, SAMV70 and SAMV71).
+6. If you dont see MCU_NAME_USB scheme for your MCU then USB module is not supported. MAX32690 is an exception: it doesn't need a USB scheme, use its default clock settings.
 7. Click Save, then Next.
 8. Select desired display, and choose programmer/debugger tool.
 9. Click Finish.
