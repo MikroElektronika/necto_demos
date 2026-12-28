@@ -10,7 +10,7 @@
     "display_name": "LVGL Widget Demo",
     "name": "mikroe.demo.sdk.lvgl.widget",
     "type": "project",
-    "version": "3.2.0",
+    "version": "3.2.1",
     "demo": true,
     "supported_compiler": [
         "GCC",

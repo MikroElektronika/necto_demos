@@ -1,4 +1,5 @@
 #include "main_screen.h"
+#include "second_screen.h"
 
 lvgl_main_screen_ui_t lvgl_main_screen_ui;
 
