@@ -21,3 +21,9 @@
     - The display port uses the common mikroSDK TFT routines (`lvgl_common.h`) instead of STM32 port G registers
     - `lv_event_send` and `lv_textarea_del_char` replaced for LVGL 9
 - Removed `printf_me` calls from the Planet Debug part, which are no longer available in NECTO
+
+## Version 3.2.1
+
+- CMakeLists.txt builds against LVGL 9: sets `LVGL_VERSION` to 9.4.0 and links the `lvgl` target instead of `MikroSDK.LVGL`
+- Screen and resource files carry `lvgl_version` 9.4.0, so the resource generator no longer rejects them as LVGL 8
+- `main_screen.c` includes `second_screen.h`: GCC 14 rejects the implicit declaration of `show_second_screen`

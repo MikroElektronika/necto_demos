@@ -181,6 +181,7 @@
             "type": "label"
         }
     ],
+    "lvgl_version": "9.4.0",
     "name": "main_screen",
     "styles": [
         {
